@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>scratchOS File Browser</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:#1e1e2e; color:#eee; height:100vh; display:flex; flex-direction:column; }
+  #bar { display:flex; gap:6px; align-items:center; padding:8px; background:#2b2b40; flex-wrap:wrap; }
+  button { background:#4c97ff; border:0; color:#fff; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:13px; }
+  button:hover:not(:disabled) { background:#5fa4ff; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.danger { background:#e5484d; }
+  .sep { width:1px; height:20px; background:#555; margin:0 4px; }
+  #crumbs { flex:1; min-width:120px; }
+  #crumbs span { cursor:pointer; color:#9cc4ff; }
+  #crumbs span:last-child { color:#fff; cursor:default; }
+  #list { flex:1; overflow:auto; padding:12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:10px; align-content:start; }
+  .item { text-align:center; padding:10px 4px; border-radius:6px; cursor:pointer; user-select:none; word-break:break-word; font-size:13px; }
+  .item:hover { background:#3a3a55; }
+  .item.sel { background:#4c97ff55; }
+  .icon { font-size:36px; }
+  #status { padding:4px 10px; font-size:12px; background:#2b2b40; color:#aaa; }
+  #empty { color:#888; padding:20px; grid-column:1/-1; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="back" disabled>◀</button>
+  <button id="up" disabled>▲</button>
+  <div id="crumbs"></div>
+  <div class="sep"></div>
+  <button id="newFolder">+ Folder</button>
+  <button id="newFile">+ File</button>
+  <button id="rename" disabled>Rename</button>
+  <button id="delete" class="danger" disabled>Delete</button>
+</div>
+<div id="list"></div>
+<div id="status">Waiting for data…</div>
+
+<script>
+/*
+  Format in:  {"dir1":{"dir2":{"myFile.txt":{"__isFile":true,"content":"","created":0,"modified":0}}}}
+  Folder = object without __isFile. File = object with __isFile: true.
+*/
+let root = null;     // the whole tree (plain object)
+let path = [];       // folder names from root to current folder
+let selected = null; // name of selected item in the current folder
+let history = [];
+
+const icons = { txt:"📄", png:"🖼️", jpg:"🖼️", jpeg:"🖼️", gif:"🖼️", svg:"🖼️",
+                sb3:"🐱", sprite3:"🐱", mp3:"🎵", wav:"🎵", js:"📜", json:"🧾", html:"🌐" };
+const $ = id => document.getElementById(id);
+const setStatus = t => $("status").textContent = t;
+const isFile = n => n && typeof n === "object" && n.__isFile === true;
+const isFolder = n => n && typeof n === "object" && !isFile(n);
+
+function folderAt(p) {
+  let f = root;
+  for (const name of p) {
+    if (!isFolder(f[name])) return null;
+    f = f[name];
+  }
+  return f;
+}
+const current = () => folderAt(path);
+
+// ---- Messaging (strings only, since the extension stores strings) ----
+function send(obj) {
+  parent.postMessage(JSON.stringify(Object.assign({ source: "scratchOS-fb" }, obj)), "*");
+}
+const pathString = extra => path.concat(extra || []).join("/");
+
+function iconFor(name, node) {
+  if (isFolder(node)) return "📁";
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  return icons[ext] || "📄";
+}
+
+// ---- Loading ----
+function load(data) {
+  if (typeof data === "string") {
+    try { data = JSON.parse(data); } catch { return setStatus("Invalid JSON"); }
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return setStatus("Invalid file system");
+  root = data;
+  path = []; history = []; selected = null;
+  render();
+}
+
+// ---- Navigation ----
+function goTo(newPath) {
+  history.push(path.slice());
+  path = newPath; selected = null; render();
+}
+
+function open(name) {
+  const node = current()[name];
+  if (isFolder(node)) goTo(path.concat(name));
+  else send({ action: "open", name, path: pathString(name), file: node });
+}
+
+// ---- Editing ----
+function validName(name) {
+  if (!name || !name.trim()) return null;
+  const clean = name.trim();
+  if (clean.includes("/") || clean.startsWith("__")) { alert('Names can\'t contain "/" or start with "__".'); return null; }
+  if (clean in current()) { alert("That name already exists here."); return null; }
+  return clean;
+}
+
+function uniqueName(base) {
+  const f = current();
+  if (!(base in f)) return base;
+  const dot = base.lastIndexOf(".");
+  const stem = dot > 0 ? base.slice(0, dot) : base, ext = dot > 0 ? base.slice(dot) : "";
+  let i = 2;
+  while (`${stem} ${i}${ext}` in f) i++;
+  return `${stem} ${i}${ext}`;
+}
+
+function changed(kind, extra) {
+  send(Object.assign({ action: "change", kind, tree: root }, extra));
+  render();
+}
+
+function addNode(type) {
+  const def = type === "folder" ? "New Folder" : "New File.txt";
+  const name = validName(prompt(type === "folder" ? "Folder name:" : "File name:", uniqueName(def)));
+  if (!name) return;
+  const now = Date.now();
+  current()[name] = type === "folder" ? {} : { __isFile: true, content: "", created: now, modified: now };
+  selected = name;
+  changed("create", { path: pathString(name) });
+}
+
+function renameSel() {
+  if (selected === null) return;
+  const old = selected;
+  const raw = prompt("New name:", old);
+  if (raw === null || raw.trim() === old) return;
+  const name = validName(raw);
+  if (!name) return;
+  const f = current();
+  const entries = Object.entries(f);          // rebuild to keep order
+  for (const k of Object.keys(f)) delete f[k];
+  for (const [k, v] of entries) f[k === old ? name : k] = v;
+  if (isFile(f[name])) f[name].modified = Date.now();
+  selected = name;
+  changed("rename", { path: pathString(name), oldName: old });
+}
+
+function deleteSel() {
+  if (selected === null || !confirm(`Delete "${selected}"?`)) return;
+  const p = pathString(selected);
+  delete current()[selected];
+  selected = null;
+  changed("delete", { path: p });
+}
+
+// ---- Rendering ----
+function render() {
+  if (!root) return;
+  if (!current()) { path = []; }
+  const cur = current();
+
+  const c = $("crumbs"); c.textContent = "";
+  ["/"].concat(path).forEach((name, i) => {
+    const s = document.createElement("span");
+    s.textContent = (i > 1 ? " / " : i === 1 ? " " : "") + name;
+    if (i < path.length) s.onclick = () => goTo(path.slice(0, i));
+    c.appendChild(s);
+  });
+  $("back").disabled = !history.length;
+  $("up").disabled = !path.length;
+  $("rename").disabled = $("delete").disabled = selected === null;
+
+  const list = $("list"); list.textContent = "";
+  const names = Object.keys(cur).filter(k => cur[k] && typeof cur[k] === "object")
+    .sort((a, b) => (isFolder(cur[a]) ? 0 : 1) - (isFolder(cur[b]) ? 0 : 1) || a.localeCompare(b));
+  if (!names.length) {
+    const e = document.createElement("div"); e.id = "empty"; e.textContent = "This folder is empty.";
+    list.appendChild(e);
+  }
+  names.forEach(name => {
+    const node = cur[name];
+    const d = document.createElement("div");
+    d.className = "item" + (name === selected ? " sel" : "");
+    const i = document.createElement("div"); i.className = "icon"; i.textContent = iconFor(name, node);
+    const t = document.createElement("div"); t.textContent = name;
+    d.append(i, t);
+    d.onclick = e => {
+      e.stopPropagation(); selected = name; render();
+      if (isFile(node) && node.modified) setStatus(`${name} — modified ${new Date(node.modified).toLocaleString()}`);
+    };
+    d.ondblclick = () => open(name);
+    list.appendChild(d);
+  });
+  if (selected === null) setStatus(names.length + " item(s)");
+}
+
+// ---- Wiring ----
+$("back").onclick = () => { if (history.length) { path = history.pop(); selected = null; render(); } };
+$("up").onclick = () => { if (path.length) goTo(path.slice(0, -1)); };
+$("newFolder").onclick = () => root && addNode("folder");
+$("newFile").onclick = () => root && addNode("file");
+$("rename").onclick = renameSel;
+$("delete").onclick = deleteSel;
+$("list").onclick = () => { selected = null; render(); };
+
+document.addEventListener("keydown", e => {
+  if (!root) return;
+  if (e.key === "Delete") deleteSel();
+  else if (e.key === "F2") renameSel();
+  else if (e.key === "Enter" && selected !== null) open(selected);
+  else if (e.key === "Backspace") $("up").click();
+});
+
+// Receive the file system from Scratch (a JSON string in your format)
+window.addEventListener("message", e => {
+  let d = e.data;
+  if (typeof d === "string") {
+    try { d = JSON.parse(d); } catch { return setStatus("Invalid JSON"); }
+  }
+  load(d);
+});
+
+send({ action: "ready" });
+</script>
+</body>
+</html>
