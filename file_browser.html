@@ -77,6 +77,54 @@ function iconFor(name, node) {
   return icons[ext] || "📄";
 }
 
+// ---- In-page dialog (prompt/confirm/alert are blocked in sandboxed iframes) ----
+function dialog(message, { input = false, value = "" } = {}) {
+  return new Promise(resolve => {
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:99";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#2b2b40;padding:16px;border-radius:8px;min-width:240px;max-width:90%";
+    const msg = document.createElement("div");
+    msg.textContent = message;
+    msg.style.marginBottom = "10px";
+    box.appendChild(msg);
+
+    let inp = null;
+    if (input) {
+      inp = document.createElement("input");
+      inp.value = value;
+      inp.style.cssText = "width:100%;padding:6px;margin-bottom:10px;border-radius:4px;border:0";
+      box.appendChild(inp);
+    }
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:6px;justify-content:flex-end";
+    const done = v => { ov.remove(); resolve(v); };
+
+    const cancel = document.createElement("button");
+    cancel.textContent = "Cancel";
+    cancel.style.background = "#666";
+    cancel.onclick = () => done(input ? null : false);
+
+    const ok = document.createElement("button");
+    ok.textContent = "OK";
+    ok.onclick = () => done(input ? inp.value : true);
+
+    row.append(cancel, ok);
+    box.appendChild(row);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+
+    ov.addEventListener("keydown", e => {
+      e.stopPropagation();
+      if (e.key === "Enter") ok.click();
+      if (e.key === "Escape") cancel.click();
+    });
+    (inp || ok).focus();
+    if (inp) inp.select();
+  });
+}
+
 // ---- Loading ----
 function load(data) {
   if (typeof data === "string") {
@@ -101,11 +149,17 @@ function open(name) {
 }
 
 // ---- Editing ----
-function validName(name) {
+async function validName(name) {
   if (!name || !name.trim()) return null;
   const clean = name.trim();
-  if (clean.includes("/") || clean.startsWith("__")) { alert('Names can\'t contain "/" or start with "__".'); return null; }
-  if (clean in current()) { alert("That name already exists here."); return null; }
+  if (clean.includes("/") || clean.startsWith("__")) {
+    await dialog('Names can\'t contain "/" or start with "__".');
+    return null;
+  }
+  if (clean in current()) {
+    await dialog("That name already exists here.");
+    return null;
+  }
   return clean;
 }
 
@@ -124,9 +178,10 @@ function changed(kind, extra) {
   render();
 }
 
-function addNode(type) {
+async function addNode(type) {
   const def = type === "folder" ? "New Folder" : "New File.txt";
-  const name = validName(prompt(type === "folder" ? "Folder name:" : "File name:", uniqueName(def)));
+  const raw = await dialog(type === "folder" ? "Folder name:" : "File name:", { input: true, value: uniqueName(def) });
+  const name = await validName(raw);
   if (!name) return;
   const now = Date.now();
   current()[name] = type === "folder" ? {} : { __isFile: true, content: "", created: now, modified: now };
@@ -134,12 +189,12 @@ function addNode(type) {
   changed("create", { path: pathString(name) });
 }
 
-function renameSel() {
+async function renameSel() {
   if (selected === null) return;
   const old = selected;
-  const raw = prompt("New name:", old);
+  const raw = await dialog("New name:", { input: true, value: old });
   if (raw === null || raw.trim() === old) return;
-  const name = validName(raw);
+  const name = await validName(raw);
   if (!name) return;
   const f = current();
   const entries = Object.entries(f);          // rebuild to keep order
@@ -150,8 +205,9 @@ function renameSel() {
   changed("rename", { path: pathString(name), oldName: old });
 }
 
-function deleteSel() {
-  if (selected === null || !confirm(`Delete "${selected}"?`)) return;
+async function deleteSel() {
+  if (selected === null) return;
+  if (!(await dialog(`Delete "${selected}"?`))) return;
   const p = pathString(selected);
   delete current()[selected];
   selected = null;
@@ -161,7 +217,7 @@ function deleteSel() {
 // ---- Rendering ----
 function render() {
   if (!root) return;
-  if (!current()) { path = []; }
+  if (!current()) path = [];
   const cur = current();
 
   const c = $("crumbs"); c.textContent = "";
@@ -225,6 +281,7 @@ window.addEventListener("message", e => {
   load(d);
 });
 
+// Tell Scratch the page is ready (change "ready" to "frame" if your wait block uses that)
 send({ action: "ready" });
 </script>
 </body>
