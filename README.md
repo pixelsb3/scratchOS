@@ -4,9 +4,9 @@ A Scratch-like **simulated terminal** authored as FRACTCH source for Bilup/MistW
 
 ## Run in Bilup / MistWarp
 
-Open this FRACTCH project in Bilup's Git integration and run the project. Allow the project to load the custom extension when prompted:
+Open this FRACTCH project in Bilup's Git integration and run the project. Allow the project to load the custom extension when prompted. It is loaded from the raw GitHub source:
 
-- HTML Inputs: <https://extensions.mistium.com/featured/HTMLInputs.js>
+- HTML Inputs: <https://raw.githubusercontent.com/Mistium/extensions.mistium/refs/heads/main/featured/HTMLInputs.js>
 
 The extension provides the on-stage prompt and terminal output screen. Type a command into the lower input and press Enter. The shell is simulated inside Scratch; it is not a host OS shell and does not execute operating-system commands.
 

@@ -1,5 +1,5 @@
-// aOS shell. Uses Mistium's HTML Inputs extension for a real text-entry terminal UI.
-use "htmlInputs" from "https://extensions.mistium.com/featured/HTMLInputs.js";
+// aOS shell. Uses the raw GitHub copy of Mistium's HTML Inputs extension.
+use "htmlInputs" from "https://raw.githubusercontent.com/Mistium/extensions.mistium/refs/heads/main/featured/HTMLInputs.js";
 
 var screenText = "";
 var command = "";
