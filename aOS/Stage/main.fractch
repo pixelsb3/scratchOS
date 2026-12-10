@@ -1,6 +1,89 @@
-// aOS — a small command-driven desktop shell built as a Scratch project in FRACTCH.
-// The stage boots the terminal sprite; all interaction stays inside the Scratch project.
+// aOS shell. Uses Mistium's HTML Inputs extension for a real text-entry terminal UI.
+use "htmlInputs" from "https://extensions.mistium.com/featured/HTMLInputs.js";
+
+var screenText = "";
+var command = "";
+var running = true;
 
 when flag {
-  broadcast Boot;
+  htmlInputs.removeAllInputs();
+  screenText = "aOS terminal 0.2\nCopyright (c) aOS contributors\nType help for available commands.\n\n";
+
+  htmlInputs.createMultilineInput(ID: "aos-screen", X: 0, Y: 5);
+  htmlInputs.resizeInput(ID: "aos-screen", WIDTH: 460, HEIGHT: 270);
+  htmlInputs.setInputStyle(ID: "aos-screen", STYLE: "background", VALUE: "#07110d");
+  htmlInputs.setInputStyle(ID: "aos-screen", STYLE: "color", VALUE: "#a5ffb5");
+  htmlInputs.setInputStyle(ID: "aos-screen", STYLE: "border", VALUE: "1px solid #34744a");
+  htmlInputs.setInputStyle(ID: "aos-screen", STYLE: "fontFamily", VALUE: "monospace");
+  htmlInputs.setInputStyle(ID: "aos-screen", STYLE: "fontSize", VALUE: "14px");
+  htmlInputs.setInputStyle(ID: "aos-screen", STYLE: "padding", VALUE: "10px");
+  htmlInputs.setInputStyle(ID: "aos-screen", STYLE: "boxSizing", VALUE: "border-box");
+  htmlInputs.setInputValue(ID: "aos-screen", VALUE: screenText);
+  htmlInputs.setAttribute(ID: "aos-screen", ATTR: "readOnly", VALUE: true);
+
+  htmlInputs.createInput(ID: "aos-command", X: 0, Y: -155);
+  htmlInputs.resizeInput(ID: "aos-command", WIDTH: 460, HEIGHT: 30);
+  htmlInputs.setInputStyle(ID: "aos-command", STYLE: "background", VALUE: "#0b1710");
+  htmlInputs.setInputStyle(ID: "aos-command", STYLE: "color", VALUE: "#e4ffea");
+  htmlInputs.setInputStyle(ID: "aos-command", STYLE: "border", VALUE: "1px solid #34744a");
+  htmlInputs.setInputStyle(ID: "aos-command", STYLE: "fontFamily", VALUE: "monospace");
+  htmlInputs.setInputStyle(ID: "aos-command", STYLE: "fontSize", VALUE: "15px");
+  htmlInputs.setInputStyle(ID: "aos-command", STYLE: "padding", VALUE: "5px 9px");
+  htmlInputs.setInputStyle(ID: "aos-command", STYLE: "boxSizing", VALUE: "border-box");
+  htmlInputs.setInputValue(ID: "aos-command", VALUE: "");
+  htmlInputs.setInputSetting(SETTING: "Focus", ID: "aos-command");
+
+  running = true;
+  forever {
+    if running && htmlInputs.inputSubmitted(ID: "aos-command") {
+      command = htmlInputs.getInputValue(ID: "aos-command");
+      screenText = screenText ++ "aOS:/ $ " ++ command ++ "\n";
+      htmlInputs.setInputValue(ID: "aos-command", VALUE: "");
+
+      if command == "help" {
+        screenText = screenText ++ "help       show this list\nabout      information about aOS\nclear      clear the screen\ncls        alias for clear\ndate       show the current date\nhostname   show this machine's name\nls         list the virtual root directory\npwd        print the current directory\nuname      show system information\nwhoami     show the current user\nreboot     restart the shell\nshutdown   stop aOS\n";
+      } else if command == "about" {
+        screenText = screenText ++ "aOS is a command-line environment authored in FRACTCH for Bilup/MistWarp.\nIt is a simulated shell running inside a Scratch project.\n";
+      } else if command == "clear" || command == "cls" {
+        screenText = "aOS terminal 0.2\n";
+      } else if command == "date" {
+        screenText = screenText ++ currentDate() ++ "\n";
+      } else if command == "hostname" {
+        screenText = screenText ++ "aos-scratch\n";
+      } else if command == "ls" {
+        screenText = screenText ++ "Desktop/  Documents/  Downloads/  readme.txt\n";
+      } else if command == "pwd" {
+        screenText = screenText ++ "/home/user\n";
+      } else if command == "uname" || command == "uname -a" {
+        screenText = screenText ++ "aOS 0.2 ScratchVM FRACTCH\n";
+      } else if command == "whoami" {
+        screenText = screenText ++ "user\n";
+      } else if command == "reboot" {
+        screenText = "Restarting aOS...\n";
+        htmlInputs.setInputValue(ID: "aos-screen", VALUE: screenText);
+        wait 0.5;
+        broadcast Reboot;
+        stop this script;
+      } else if command == "shutdown" {
+        screenText = screenText ++ "System halted. Click the green flag to start aOS again.\n";
+        running = false;
+      } else if command != "" {
+        screenText = screenText ++ "aOS: command not found: " ++ command ++ "\nType help for available commands.\n";
+      }
+
+      htmlInputs.setInputValue(ID: "aos-screen", VALUE: screenText);
+      if running {
+        htmlInputs.setInputSetting(SETTING: "Focus", ID: "aos-command");
+      }
+    }
+    wait 0.05;
+  }
+}
+
+when broadcast Reboot {
+  broadcast RebootNow;
+}
+
+when broadcast RebootNow {
+  broadcast GreenFlag;
 }

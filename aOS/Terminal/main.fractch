@@ -1,47 +1,5 @@
-sprite "aOS Terminal" at 0,0 size 100 direction 90 visible rotation "all around" layer 1;
-costume "logo" file "assets/logo.svg" center 0,0;
-
-var lastNote = "";
-var firstNumber = 0;
-var secondNumber = 0;
-var theme = "midnight";
-
-when broadcast Boot {
-  say "Welcome to aOS — your tiny Scratch desktop." for 3;
-  say "Type help to see what you can do." for 2;
-
-  forever {
-    ask "aOS >";
-
-    if answer() == "help" {
-      say "Commands: help, about, apps, notes, calc, settings, shutdown, reboot" for 5;
-    } else if answer() == "about" {
-      say "aOS is a playful command-line operating system made with FRACTCH." for 4;
-    } else if answer() == "apps" {
-      say "Installed apps: Notes, Calculator, Settings" for 3;
-    } else if answer() == "notes" {
-      ask "Write a note (kept until you stop the project):";
-      lastNote = answer();
-      say "Note saved: " ++ lastNote for 4;
-    } else if answer() == "calc" {
-      ask "First number:";
-      firstNumber = answer();
-      ask "Second number:";
-      secondNumber = answer();
-      say "Sum: " ++ (firstNumber + secondNumber) for 4;
-    } else if answer() == "settings" {
-      ask "Choose a theme name (midnight, ocean, or sunset):";
-      theme = answer();
-      say "Theme set to " ++ theme ++ ". (This demo stores the choice for this session.)" for 4;
-    } else if answer() == "shutdown" {
-      say "Shutting down aOS. Click the green flag to boot again." for 3;
-      stop all;
-    } else if answer() == "reboot" {
-      say "Restarting aOS..." for 1;
-      broadcast Boot;
-      return;
-    } else {
-      say "Command not found. Type help for the command list." for 3;
-    }
-  }
+// The shell UI runs on the Stage. Keep this logo sprite hidden so it does not
+// cover the HTML terminal overlay when the project starts.
+when flag {
+  hide;
 }

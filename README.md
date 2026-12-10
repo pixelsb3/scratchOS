@@ -1,32 +1,28 @@
 # aOS
 
-A small command-driven operating-system demo for Scratch, authored in [FRACTCH](https://github.com/Mistium/FRACTCH). It borrows the idea of a friendly desktop shell and built-in apps from [originOS](https://github.com/Mistium/Origin-OS), while being designed to run as a Scratch project inside this repository.
+A Scratch-like **simulated terminal** authored as FRACTCH source for Bilup/MistWarp. The shell uses the Mistium HTML Inputs extension for a real editable command prompt and a scrollable terminal screen overlay, instead of Scratch's `ask` question bubble.
 
-## Build and run
+## Run in Bilup / MistWarp
 
-Requires Node.js 18+.
+Open this FRACTCH project in Bilup's Git integration and run the project. Allow the project to load the custom extension when prompted:
 
-```sh
-npm install -g fractch
-fractch check aOS
-fractch aOS.sb3 from aOS
-```
+- HTML Inputs: <https://extensions.mistium.com/featured/HTMLInputs.js>
 
-Open the generated `aOS.sb3` in Scratch or [MistWarp](https://mistwarp.org), then click the green flag. The terminal accepts commands in the Scratch ask box:
+The extension provides the on-stage prompt and terminal output screen. Type a command into the lower input and press Enter. The shell is simulated inside Scratch; it is not a host OS shell and does not execute operating-system commands.
 
-- `help` — list commands
-- `about` — show aOS information
-- `apps` — list the included mini-apps
-- `notes` — save a note for the current run
-- `calc` — add two numbers
-- `settings` — store a theme choice for the current run
+## Commands
+
+- `help` — list built-in commands
+- `about` — describe aOS
+- `clear` / `cls` — clear the terminal display
+- `date`, `hostname`, `ls`, `pwd`, `uname`, `whoami` — basic shell-style commands
 - `reboot` — restart the shell
-- `shutdown` — stop the project
+- `shutdown` — halt the project shell
 
-## Project layout
+## Files
 
-- `aOS/Stage/main.fractch` boots the shell.
-- `aOS/Terminal/main.fractch` contains the terminal and mini-app command handlers.
-- `aOS/Terminal/assets/logo.svg` is the terminal sprite costume.
+- `aOS/Stage/main.fractch` — terminal UI and command loop
+- `aOS/Terminal/main.fractch` — hides the logo sprite behind the terminal overlay
+- `aOS/Terminal/assets/logo.svg` — aOS logo asset
 
-The FRACTCH source is the editable source of truth; regenerate the `.sb3` after changing it. This is a lightweight Scratch OS concept, not a standalone computer operating system or a full port of originOS.
+The project is intentionally plain FRACTCH files so Bilup's FRACTCH Git workflow can edit and sync it directly.
