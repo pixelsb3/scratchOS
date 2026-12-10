@@ -1,0 +1,6 @@
+// aOS — a small command-driven desktop shell built as a Scratch project in FRACTCH.
+// The stage boots the terminal sprite; all interaction stays inside the Scratch project.
+
+when flag {
+  broadcast Boot;
+}
