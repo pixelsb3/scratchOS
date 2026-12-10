@@ -10,6 +10,6 @@
   <circle cx="120" cy="142" r="3" fill="#77e6ce"/>
   <path d="M94 150h52l8 13H86z" fill="#7182aa"/>
   <rect x="72" y="163" width="96" height="7" rx="3.5" fill="#a8b5d1"/>
-  <text x="120" y="91" text-anchor="middle" fill="#77e6ce" font-family="Arial,sans-serif" font-size=" forty" font-weight="700">aOS</text>
+  <text x="120" y="91" text-anchor="middle" fill="#77e6ce" font-family="Arial,sans-serif" font-size="40" font-weight="700">aOS</text>
   <text x="120" y="113" text-anchor="middle" fill="#c5d0e8" font-family="monospace" font-size="11">SCRATCH DESKTOP</text>
 </svg>
