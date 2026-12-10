@@ -12,7 +12,7 @@ fractch check aOS
 fractch aOS.sb3 from aOS
 ```
 
-Open the generated `aOS.sb3` in Scratch or [MistWarp](https://warp.mistium.com/), then click the green flag. The terminal accepts commands in the Scratch ask box:
+Open the generated `aOS.sb3` in Scratch or [MistWarp](https://mistwarp.org), then click the green flag. The terminal accepts commands in the Scratch ask box:
 
 - `help` — list commands
 - `about` — show aOS information
